@@ -228,12 +228,23 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          LAST="${{ steps.state.outputs.last }}"
+          HEAD_SHA="${{ steps.upstream.outputs.head }}"
+          RANGE="${LAST:+${LAST}..}${HEAD_SHA}"
+          if [ -n "$LAST" ]; then
+            CHANGED="$(git diff --name-only "$LAST..HEAD" | sort -u)"
+          else
+            CHANGED="$(git diff --name-only HEAD | sort -u)"
+          fi
           {
             printf 'Automated upstream synchronization.\n\n'
             printf 'Upstream: `%s` (`%s`)\n\n' "$UPSTREAM_URL" "${{ steps.upstream.outputs.branch }}"
-            printf 'Last synchronized commit: `%s`\n\n' "${{ steps.state.outputs.last }}"
+            printf 'Upstream commit range: `%s`\n\n' "$RANGE"
+            printf 'Last synchronized commit: `%s`\n\n' "$LAST"
             printf '### Upstream commits in this synchronization\n\n'
             cat /tmp/upstream-commits.md
+            printf '\n### Imported files\n\n'
+            printf '%s\n' "$CHANGED"
             printf '\n### Checks\n\n'
             if [ "${{ steps.tests.outcome }}" = "success" ]; then
               printf -- '- cargo fmt / check / test: passed\n'
@@ -242,7 +253,20 @@ jobs:
             fi
             printf -- '- branding guard: passed\n'
             printf -- '- npm wrapper smoke test: see job log\n\n'
-            printf 'This pull request is an integration candidate. It never publishes a release and never pushes to `main`.\n'
+            printf '### Conflict report\n\n'
+            if [ "${{ steps.merge.outputs.conflicts }}" = "true" ]; then
+              printf 'The automatic merge reported conflicts; see the conflicting files below.\n\n'
+              cat /tmp/conflicts.txt
+            else
+              printf 'No conflicts.\n\n'
+            fi
+            printf '### Potential breaking changes\n\n'
+            printf 'Review the upstream commit subjects above for breaking changes, API or behaviour changes before merging.\n\n'
+            printf '### Test plan\n\n'
+            printf -- '- cargo fmt / check / test\n'
+            printf -- '- branding guard\n'
+            printf -- '- npm wrapper smoke test\n'
+            printf '\nThis pull request is an integration candidate. It never publishes a release and never pushes to `main`.\n'
           } > /tmp/pr-body.md
 
           DRAFT=""
