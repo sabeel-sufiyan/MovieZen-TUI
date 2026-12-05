@@ -82,7 +82,7 @@ fi
 echo "==> file output for $bin"
 FILE_OUT="$(file "$bin")" || fail "file failed on $bin"
 echo "$FILE_OUT"
-echo "$FILE_OUT" | grep -q "ELF 32-bit LSB executable, ARM" ||
+echo "$FILE_OUT" | grep -qE "ELF 32-bit LSB (pie )?executable, ARM" ||
     fail "file output does not identify a 32-bit ARM ELF executable: $FILE_OUT"
 echo "$FILE_OUT" | grep -q "EABI5" ||
     fail "file output does not identify EABI5 (expected for ARM): $FILE_OUT"
