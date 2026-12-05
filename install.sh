@@ -374,36 +374,91 @@ if [ -n "${PREFIX:-}" ] && [[ "$PREFIX" == *com.termux* ]]; then
     IS_TERMUX=1
 fi
 
-if [ "$IS_TERMUX" -eq 1 ]; then
-    if [ "$ARCH" = "aarch64" ] || [ "$ARCH" = "arm64" ]; then
-        FILE="MovieZen_Android_arm64.tar.gz"
-        PLATFORM_NAME="Android Termux (arm64)"
+is_linux_armhf() {
+    if command -v dpkg >/dev/null 2>&1; then
+        [ "$(dpkg --print-architecture 2>/dev/null)" = "armhf" ]
+    elif [ -d /lib/ld-linux-armhf.so.3 ] || [ -d /usr/lib/ld-linux-armhf.so.3 ]; then
+        return 0
     else
-        log_error "Unsupported Termux architecture ($ARCH). Only arm64/aarch64 is hosted. Use 'cargo install moviezen-tui'."
-        exit 1
+        return 1
     fi
+}
+
+print_build_from_source_hint() {
+    printf "\n  %bℹ%b No prebuilt MovieZen-TUI binary is available for this platform/architecture combination.\n" "$C_SAPPHIRE" "$C_RESET" >&2
+    printf "  %bℹ%b Build from source with cargo:\n" "$C_SAPPHIRE" "$C_RESET" >&2
+    printf "    %bcargo install moviezen-tui --locked%b\n\n" "$C_BOLD" "$C_RESET" >&2
+}
+
+if [ "$IS_TERMUX" -eq 1 ]; then
+    case "$ARCH" in
+        aarch64|arm64)
+            FILE="MovieZen_Android_arm64.tar.gz"
+            PLATFORM_NAME="Android Termux (arm64)"
+            ;;
+        armv7l|armv7|armv7hf|armeabi-v7a)
+            FILE="MovieZen_Android_ARMv7.tar.gz"
+            PLATFORM_NAME="Android Termux (armv7 / armeabi-v7a)"
+            ;;
+        *)
+            log_error "Unsupported Termux architecture ($ARCH). Only arm64/aarch64 and armv7 are supported. Use 'cargo install moviezen-tui'."
+            print_build_from_source_hint
+            exit 1
+            ;;
+    esac
 elif [ "$OS" = "Darwin" ]; then
     FILE="MovieZen_macOS_Universal.tar.gz"
     PLATFORM_NAME="macOS (Universal)"
 elif [ "$OS" = "Linux" ]; then
-    if [ "$ARCH" = "x86_64" ]; then
-        FILE="MovieZen_Linux_x64.tar.gz"
-        PLATFORM_NAME="Linux (x86_64)"
-    elif [ "$ARCH" = "aarch64" ] || [ "$ARCH" = "arm64" ]; then
-        if command -v getconf >/dev/null 2>&1 && [ "$(getconf LONG_BIT 2>/dev/null)" = "32" ]; then
-            log_error "Detected 32-bit userland on 64-bit ARM hardware ($ARCH kernel with 32-bit armhf OS)."
-            log_error "Prebuilt Linux ARM64 binaries require 64-bit userland (aarch64)."
-            printf "\n  %bℹ%b To run on 32-bit Raspberry Pi OS, compile natively via cargo:\n" "$C_SAPPHIRE" "$C_RESET" >&2
-            printf "    %bsudo apt update && sudo apt install -y pkg-config libssl-dev%b\n" "$C_BOLD" "$C_RESET" >&2
-            printf "    %bcargo install moviezen-tui --locked%b\n\n" "$C_BOLD" "$C_RESET" >&2
+    case "$ARCH" in
+        x86_64|x86_64)
+            FILE="MovieZen_Linux_x64.tar.gz"
+            PLATFORM_NAME="Linux (x86_64)"
+            ;;
+        aarch64|arm64)
+            if command -v getconf >/dev/null 2>&1 && [ "$(getconf LONG_BIT 2>/dev/null)" = "32" ]; then
+                log_error "Detected 32-bit userland on 64-bit ARM hardware ($ARCH kernel with 32-bit armhf OS)."
+                log_error "Prebuilt Linux ARM64 binaries require 64-bit userland (aarch64)."
+                printf "\n  %bℹ%b To run on 32-bit Raspberry Pi OS, compile natively via cargo:\n" "$C_SAPPHIRE" "$C_RESET" >&2
+                printf "    %bsudo apt update && sudo apt install -y pkg-config libssl-dev%b\n" "$C_BOLD" "$C_RESET" >&2
+                printf "    %bcargo install moviezen-tui --locked%b\n\n" "$C_BOLD" "$C_RESET" >&2
+                exit 1
+            fi
+            FILE="MovieZen_Linux_arm64.tar.gz"
+            PLATFORM_NAME="Linux (arm64)"
+            ;;
+        armv7l|armv7|armv7hf)
+            if ! is_linux_armhf; then
+                log_error "Detected 32-bit ARM hardware ($ARCH) without a hard-float (armhf) userland."
+                log_error "The hosted Linux ARMv7 binary requires an armhf system."
+                print_build_from_source_hint
+                exit 1
+            fi
+            FILE="MovieZen_Linux_ARMv7.tar.gz"
+            PLATFORM_NAME="Linux (ARMv7 hard-float)"
+            ;;
+        *)
+            log_error "Unsupported Linux architecture ($ARCH). Only x86_64, arm64 and ARMv7 hard-float are supported."
+            print_build_from_source_hint
             exit 1
-        fi
-        FILE="MovieZen_Linux_arm64.tar.gz"
-        PLATFORM_NAME="Linux (arm64)"
-    else
-        log_error "Unsupported Linux architecture ($ARCH). Only x86_64 and arm64 are supported."
-        exit 1
-    fi
+            ;;
+    esac
+elif [ "$OS" = "Android" ]; then
+    case "$ARCH" in
+        aarch64|arm64)
+            FILE="MovieZen_Android_arm64.tar.gz"
+            PLATFORM_NAME="Android ($ARCH)"
+            ;;
+        armv7l|armv7|armeabi-v7a)
+            FILE="MovieZen_Android_ARMv7.tar.gz"
+            PLATFORM_NAME="Android (armv7 / armeabi-v7a)"
+            ;;
+        *)
+            log_error "Unsupported Android architecture ($ARCH). Only arm64 and armv7 are supported. Use 'cargo install moviezen-tui'."
+            print_build_from_source_hint
+            exit 1
+            ;;
+    esac
 elif case "$OS" in MINGW*|MSYS*|CYGWIN*) true ;; *) false ;; esac; then
     log_error "Windows environment detected ($OS)."
     printf "\n  %bℹ%b Please use the official Windows PowerShell installer:\n" "$C_SAPPHIRE" "$C_RESET" >&2

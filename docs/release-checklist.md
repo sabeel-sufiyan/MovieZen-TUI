@@ -19,8 +19,12 @@ cargo package --locked
 
 Confirm the entire unit and integration test suite passes on the CI host matrix
 (`docs/testing.md`). Release targets that are cross-compiled must at least build
-cleanly and pass the release workflow's target-binary `--version` smoke test; they
-still require native player/runtime checks before release certification. A local
+cleanly and pass the release workflow's target-binary `--version` smoke test (the
+Linux ARMv7 target is additionally exercised through QEMU user emulation, and every
+ARM binary is checked with `file`/`readelf` for ELF class, ARM machine type, the
+hard-float ABI (`Tag_ABI_VFP_args: VFP registers`) or the Android ARMv7 ABI
+attributes); they still require native player/runtime checks before release
+certification. A local
 host without the target C/linker toolchain cannot substitute for that runner result.
 Known gap: the Windows ARM64 binary is built and published but never executed by the
 release workflow (x64 runners cannot run it); smoke-test it manually, e.g. under
@@ -98,7 +102,7 @@ This remains mandatory because chooser behavior is device/environment dependent.
 
 Verify the published release contains:
 
-- expected archives for macOS, Linux x64, Linux arm64, Android arm64, Windows x64, and Windows arm64
+- expected archives for macOS, Linux x64, Linux arm64, Linux ARMv7 (hard-float), Android arm64, Android ARMv7 (armeabi-v7a), Windows x64, and Windows arm64
 - `SHA256SUMS`
 - working install scripts / formula references
 

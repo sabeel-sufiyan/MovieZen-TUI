@@ -16,7 +16,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
-const { resolveTarget } = require('../lib/platform');
+const { resolveTarget, TARGETS } = require('../lib/platform');
 const { parseChecksums } = require('../lib/install');
 
 const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'moviezen-smoke-'));
@@ -41,6 +41,16 @@ check('maps linux/x64 to the Linux x64 asset', () => {
 
 check('maps linux/arm64 to the Linux arm64 asset', () => {
   assert.strictEqual(resolveTarget('linux', 'arm64').asset, 'MovieZen_Linux_arm64.tar.gz');
+});
+
+check('exposes the ARMv7 release assets', () => {
+  const assets = TARGETS.map((t) => t.asset);
+  assert.ok(assets.includes('MovieZen_Linux_ARMv7.tar.gz'));
+  assert.ok(assets.includes('MovieZen_Android_ARMv7.tar.gz'));
+  const linuxArmv7 = TARGETS.find((t) => t.key === 'linux-armv7');
+  assert.strictEqual(linuxArmv7.asset, 'MovieZen_Linux_ARMv7.tar.gz');
+  const androidArmv7 = TARGETS.find((t) => t.key === 'android-armv7');
+  assert.strictEqual(androidArmv7.asset, 'MovieZen_Android_ARMv7.tar.gz');
 });
 
 check('maps darwin x64 and arm64 to the universal asset', () => {

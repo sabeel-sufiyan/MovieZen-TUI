@@ -1,0 +1,169 @@
+name: ARMv7 Supplemental Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux-armv7:
+    name: Build Linux ARMv7 (armv7-unknown-linux-gnueabihf)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER: arm-linux-gnueabihf-gcc
+      CC_armv7_unknown_linux_gnueabihf: arm-linux-gnueabihf-gcc
+      AR_armv7_unknown_linux_gnueabihf: arm-linux-gnueabihf-ar
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.90.0
+          targets: armv7-unknown-linux-gnueabihf
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: "release-build-armv7-linux"
+
+      - name: Install ARMv7 hard-float cross toolchain
+        run: sudo apt-get update && sudo apt-get install -y gcc-arm-linux-gnueabihf
+
+      - name: Build Linux ARMv7 binary
+        run: cargo build --release --all-features --locked --target armv7-unknown-linux-gnueabihf
+
+      - name: Verify Linux ARMv7 ELF (file/readelf/hard-float ABI)
+        run: bash .github/scripts/verify-arm-binary.sh --linux target/armv7-unknown-linux-gnueabihf/release/moviezen
+
+      - name: Install QEMU user emulation for ARMv7 smoke test
+        run: sudo apt-get update && sudo apt-get install -y qemu-user-static
+
+      - name: Smoke-test ARMv7 Linux binary via QEMU
+        run: |
+          SYSROOT=""
+          for candidate in /usr/arm-linux-gnueabihf /usr; do
+            if [ -f "$candidate/lib/ld-linux-armhf.so.3" ]; then
+              SYSROOT="$candidate"
+              break
+            fi
+          done
+          if [ -z "$SYSROOT" ]; then
+            echo "::error::could not locate the armhf sysroot (loader /lib/ld-linux-armhf.so.3)"
+            exit 1
+          fi
+          qemu-arm -L "$SYSROOT" target/armv7-unknown-linux-gnueabihf/release/moviezen --version
+          qemu-arm -L "$SYSROOT" target/armv7-unknown-linux-gnueabihf/release/moviezen --help
+
+      - name: Archive Linux ARMv7
+        run: |
+          mkdir dist
+          cp target/armv7-unknown-linux-gnueabihf/release/moviezen dist/
+          cp README.md dist/
+          cp LICENSE-* dist/ || true
+          tar -czvf MovieZen_Linux_ARMv7.tar.gz -C dist .
+          tar -tzf MovieZen_Linux_ARMv7.tar.gz | grep -q "moviezen" || { echo "::error::archive does not contain the moviezen binary"; exit 1; }
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: binary-armv7-unknown-linux-gnueabihf
+          path: MovieZen_Linux_ARMv7.tar.gz
+
+
+  build-android-armv7:
+    name: Build Android (armv7-linux-androideabi)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.90.0
+          targets: armv7-linux-androideabi
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: "release-build-android-armv7"
+
+      - name: Setup Android NDK
+        id: setup-ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r26d
+          add-to-path: false
+
+      - name: Build Android ARMv7 binary
+        run: |
+          TOOLCHAIN="${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          echo "$TOOLCHAIN" >> $GITHUB_PATH
+          export PATH="$TOOLCHAIN:$PATH"
+          export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$TOOLCHAIN/armv7a-linux-androideabi24-clang"
+          export CC_armv7_linux_androideabi="$TOOLCHAIN/armv7a-linux-androideabi24-clang"
+          export AR_armv7_linux_androideabi="$TOOLCHAIN/llvm-ar"
+
+          cargo build --release --all-features --locked --target armv7-linux-androideabi
+
+      - name: Validate Android ARMv7 ELF headers and ABI
+        run: bash .github/scripts/verify-arm-binary.sh --android target/armv7-linux-androideabi/release/moviezen
+
+      - name: Archive Android ARMv7
+        run: |
+          mkdir dist
+          cp target/armv7-linux-androideabi/release/moviezen dist/
+          cp README.md dist/
+          cp LICENSE-* dist/ || true
+          tar -czvf MovieZen_Android_ARMv7.tar.gz -C dist .
+          tar -tzf MovieZen_Android_ARMv7.tar.gz | grep -q "moviezen" || { echo "::error::archive does not contain the moviezen binary"; exit 1; }
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: binary-armv7-linux-androideabi
+          path: MovieZen_Android_ARMv7.tar.gz
+
+
+  package-supplemental:
+    name: Package ARMv7 supplemental artifacts
+    needs: [build-linux-armv7, build-android-armv7]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download ARMv7 artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: supplemental
+          pattern: binary-armv7-*
+          merge-multiple: true
+      - name: Generate SHA256SUMS
+        run: |
+          cd supplemental
+          find . -type f -name 'MovieZen_*.tar.gz' -print0 | sort -z |
+            while IFS= read -r -d '' file; do
+              hash=$(sha256sum "$file" | awk '{print $1}')
+              echo "$hash  $(basename "$file")"
+            done > SHA256SUMS
+          cat SHA256SUMS
+      - name: Verify SHA256SUMS
+        run: |
+          for file in $(find supplemental -type f -name 'MovieZen_*.tar.gz'); do
+            name="$(basename "$file")"
+            expected="$(awk -v n="$name" '$2 == n {print $1}' supplemental/SHA256SUMS)"
+            actual="$(sha256sum "$file" | awk '{print $1}')"
+            if [ "$expected" != "$actual" ]; then
+              echo "::error::Checksum mismatch for $file"
+              exit 1
+            fi
+            echo "checksum verified: $name"
+          done
+      - name: Upload Supplemental Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: armv7-supplemental
+          path: |
+            supplemental/MovieZen_Linux_ARMv7.tar.gz
+            supplemental/MovieZen_Android_ARMv7.tar.gz
+            supplemental/SHA256SUMS

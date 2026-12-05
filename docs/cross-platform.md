@@ -10,7 +10,7 @@ MovieZen-TUI runs on **macOS**, **Linux**, **Windows**, and **Android (Termux)**
 
 ### Linux
 - **Media Players**: Native `mpv`, `VLC`, or Flatpaks (`flatpak run --file-forwarding --filesystem=xdg-cache/moviezen:ro --filesystem=xdg-data/moviezen --filesystem=/tmp:ro <app-id>`).
-- **Binaries**: Static Musl executables compatible with glibc and musl systems across x86_64 and aarch64.
+- **Binaries**: Static Musl executables compatible with glibc and musl systems across x86_64 and aarch64. ARMv7 32-bit hard-float Linux binaries (`armv7-unknown-linux-gnueabihf`) are cross-compiled against glibc with the hard-float ABI (`/lib/ld-linux-armhf.so.3`).
 
 ### Windows
 - **Media Players**: Discovers `mpv.exe` and `vlc.exe` via WinGet, Scoop, Program Files, and the Windows Registry.
@@ -21,6 +21,7 @@ MovieZen-TUI runs on **macOS**, **Linux**, **Windows**, and **Android (Termux)**
 - **Media Players**: Uses Android intent dispatchers (`termux-open` / `am start`) to stream directly to external video players (VLC for Android, Just Player, MX Player, MPV Android) in headless CLI environments.
 - **Graphical Desktops (Termux:X11, uDroid, PRoot)**: When an active `$DISPLAY` or `$WAYLAND_DISPLAY` is present, native desktop players (`mpv`, `VLC`) take priority over Android intent dispatchers.
 - **Prerequisites**: Run `pkg install -y termux-tools` in Termux.
+- **Binaries**: Android arm64 (`aarch64-linux-android`) and Android armv7 / armeabi-v7a (`armv7-linux-androideabi`) release archives are published as separate assets.
 - **Subtitles**: Subtitles are saved to shared storage (`~/storage/downloads/moviebox_subs`) or served over the local `StreamRelay` loopback HTTP proxy when Termux shared storage is not mounted.
 - **DNS**: Built-in DNS resolver queries public resolvers (Cloudflare, Google, Quad9) without requiring root or Android JNI.
 ## Terminal Compatibility

@@ -167,6 +167,21 @@ mod tests {
                     size: Some(11_500_000),
                 },
                 ReleaseAsset {
+                    name: "MovieZen_Linux_ARMv7.tar.gz".to_string(),
+                    download_url: "https://github.com/sabeel-sufiyan/MovieZen-TUI/releases/download/v0.1.13/MovieZen_Linux_ARMv7.tar.gz".to_string(),
+                    size: Some(10_000_000),
+                },
+                ReleaseAsset {
+                    name: "MovieZen_Android_arm64.tar.gz".to_string(),
+                    download_url: "https://github.com/sabeel-sufiyan/MovieZen-TUI/releases/download/v0.1.13/MovieZen_Android_arm64.tar.gz".to_string(),
+                    size: Some(9_000_000),
+                },
+                ReleaseAsset {
+                    name: "MovieZen_Android_ARMv7.tar.gz".to_string(),
+                    download_url: "https://github.com/sabeel-sufiyan/MovieZen-TUI/releases/download/v0.1.13/MovieZen_Android_ARMv7.tar.gz".to_string(),
+                    size: Some(8_000_000),
+                },
+                ReleaseAsset {
                     name: "MovieZen_Windows_x64.zip".to_string(),
                     download_url: "https://github.com/sabeel-sufiyan/MovieZen-TUI/releases/download/v0.1.13/MovieZen_Windows_x64.zip".to_string(),
                     size: Some(13_000_000),
@@ -208,6 +223,18 @@ mod tests {
         let win_arm64 = TargetPlatform::detect("windows", "arm64", false).unwrap();
         let win_arm64_asset = release.find_compatible_asset(win_arm64).unwrap();
         assert_eq!(win_arm64_asset.name, "MovieZen_Windows_arm64.zip");
+
+        let linux_armv7 = TargetPlatform::detect("linux", "armv7l", false).unwrap();
+        let linux_armv7_asset = release.find_compatible_asset(linux_armv7).unwrap();
+        assert_eq!(linux_armv7_asset.name, "MovieZen_Linux_ARMv7.tar.gz");
+
+        let android_armv7 = TargetPlatform::detect("android", "armv7l", false).unwrap();
+        let android_armv7_asset = release.find_compatible_asset(android_armv7).unwrap();
+        assert_eq!(android_armv7_asset.name, "MovieZen_Android_ARMv7.tar.gz");
+
+        let android_arm64 = TargetPlatform::detect("android", "aarch64", false).unwrap();
+        let android_arm64_asset = release.find_compatible_asset(android_arm64).unwrap();
+        assert_eq!(android_arm64_asset.name, "MovieZen_Android_arm64.tar.gz");
 
         let checksum = release.find_checksum_asset().unwrap();
         assert_eq!(checksum.name, "SHA256SUMS");
@@ -251,7 +278,33 @@ mod tests {
     fn test_update_asset_termux_is_protected_from_glibc_binary() {
         assert!(TargetPlatform::detect("linux", "aarch64", true).is_none());
         assert!(TargetPlatform::detect("linux", "x86_64", true).is_none());
-        assert!(TargetPlatform::detect("android", "aarch64", false).is_none());
+        assert!(TargetPlatform::detect("android", "aarch64", true).is_none());
+    }
+
+    #[test]
+    fn test_update_asset_detects_armv7_and_android_variants() {
+        assert!(matches!(
+            TargetPlatform::detect("linux", "armv7l", false),
+            Some(TargetPlatform::LinuxArmv7)
+        ));
+        assert!(matches!(
+            TargetPlatform::detect("linux", "armv7", false),
+            Some(TargetPlatform::LinuxArmv7)
+        ));
+        assert!(matches!(
+            TargetPlatform::detect("android", "armv7l", false),
+            Some(TargetPlatform::AndroidArmv7)
+        ));
+        assert!(matches!(
+            TargetPlatform::detect("android", "armeabi-v7a", false),
+            Some(TargetPlatform::AndroidArmv7)
+        ));
+        assert!(matches!(
+            TargetPlatform::detect("android", "aarch64", false),
+            Some(TargetPlatform::AndroidArm64)
+        ));
+        assert!(TargetPlatform::detect("linux", "armv6l", false).is_none());
+        assert!(TargetPlatform::detect("android", "x86", false).is_none());
     }
 
     #[test]

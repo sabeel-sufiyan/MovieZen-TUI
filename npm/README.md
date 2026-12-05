@@ -27,10 +27,12 @@ moviezen --logo
 | :--- | :--- | :--- |
 | Linux | x64 | `MovieZen_Linux_x64.tar.gz` |
 | Linux | arm64 | `MovieZen_Linux_arm64.tar.gz` |
+| Linux | armv7 (hard-float) | `MovieZen_Linux_ARMv7.tar.gz` |
 | macOS | x64, arm64 | `MovieZen_macOS_Universal.tar.gz` |
 | Windows | x64 | `MovieZen_Windows_x64.zip` |
 | Windows | arm64 | `MovieZen_Windows_arm64.zip` |
 | Android (Termux) | arm64 | `MovieZen_Android_arm64.tar.gz` |
+| Android (Termux) | armv7 (armeabi-v7a) | `MovieZen_Android_ARMv7.tar.gz` |
 
 Any other platform fails with an explicit message instead of downloading a
 binary that was never built or tested. Build from source in that case:

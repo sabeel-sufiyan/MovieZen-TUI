@@ -154,12 +154,14 @@ Your configuration and library are never touched by the uninstaller. Remove them
 | :--- | :--- | :--- | :--- |
 | Linux | x64 | `MovieZen_Linux_x64.tar.gz` | yes |
 | Linux | arm64 | `MovieZen_Linux_arm64.tar.gz` | yes |
+| Linux | armv7 (hard-float) | `MovieZen_Linux_ARMv7.tar.gz` | yes |
 | macOS | x64 + arm64 (universal) | `MovieZen_macOS_Universal.tar.gz` | yes |
 | Windows | x64 | `MovieZen_Windows_x64.zip` | yes |
 | Windows | arm64 | `MovieZen_Windows_arm64.zip` | yes |
 | Android (Termux) | arm64 | `MovieZen_Android_arm64.tar.gz` | yes, when the npm runtime works under Termux |
+| Android (Termux) | armv7 (armeabi-v7a) | `MovieZen_Android_ARMv7.tar.gz` | yes, when the npm runtime works under Termux |
 
-Other architectures are not claimed until a verified build exists. The npm wrapper refuses unsupported targets instead of guessing.
+Unsupported combinations (for example a 32-bit ARM system requesting an ARM64 binary) are not claimed until a verified build exists. The npm wrapper refuses unsupported targets instead of guessing.
 
 ## Usage
 

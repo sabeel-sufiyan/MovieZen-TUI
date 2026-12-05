@@ -18,8 +18,11 @@ pub enum TargetPlatform {
     MacosUniversal,
     LinuxX64,
     LinuxArm64,
+    LinuxArmv7,
     WindowsX64,
     WindowsArm64,
+    AndroidArmv7,
+    AndroidArm64,
 }
 
 impl TargetPlatform {
@@ -32,7 +35,9 @@ impl TargetPlatform {
     }
 
     pub fn detect(os: &str, arch: &str, is_termux: bool) -> Option<Self> {
-        if is_termux || os == "android" {
+        // Termux is intentionally excluded: Termux provides its own runtime
+        // and must not resolve a prebuilt (glibc-linked) binary.
+        if is_termux {
             return None;
         }
 
@@ -41,6 +46,12 @@ impl TargetPlatform {
             "linux" => match arch {
                 "x86_64" | "x86-64" | "x64" | "amd64" => Some(Self::LinuxX64),
                 "aarch64" | "arm64" => Some(Self::LinuxArm64),
+                "armv7l" | "armv7" | "armv7hf" | "armhf" => Some(Self::LinuxArmv7),
+                _ => None,
+            },
+            "android" => match arch {
+                "aarch64" | "arm64" => Some(Self::AndroidArm64),
+                "armv7l" | "armv7" | "armeabi-v7a" | "armv7a" => Some(Self::AndroidArmv7),
                 _ => None,
             },
             "windows" => match arch {
@@ -57,8 +68,11 @@ impl TargetPlatform {
             Self::MacosUniversal => "MovieZen_macOS_Universal.tar.gz",
             Self::LinuxX64 => "MovieZen_Linux_x64.tar.gz",
             Self::LinuxArm64 => "MovieZen_Linux_arm64.tar.gz",
+            Self::LinuxArmv7 => "MovieZen_Linux_ARMv7.tar.gz",
             Self::WindowsX64 => "MovieZen_Windows_x64.zip",
             Self::WindowsArm64 => "MovieZen_Windows_arm64.zip",
+            Self::AndroidArmv7 => "MovieZen_Android_ARMv7.tar.gz",
+            Self::AndroidArm64 => "MovieZen_Android_arm64.tar.gz",
         }
     }
 
@@ -153,6 +167,54 @@ mod tests {
             checksum.download_url,
             "https://github.com/sabeel-sufiyan/MovieZen-TUI/releases/download/v0.1.16/SHA256SUMS"
         );
+    }
+
+    #[test]
+    fn test_expected_asset_names_for_all_platforms() {
+        assert_eq!(
+            TargetPlatform::LinuxArmv7.expected_asset_name(),
+            "MovieZen_Linux_ARMv7.tar.gz"
+        );
+        assert_eq!(
+            TargetPlatform::AndroidArmv7.expected_asset_name(),
+            "MovieZen_Android_ARMv7.tar.gz"
+        );
+        assert_eq!(
+            TargetPlatform::AndroidArm64.expected_asset_name(),
+            "MovieZen_Android_arm64.tar.gz"
+        );
+        assert_eq!(
+            TargetPlatform::LinuxArmv7.expected_binary_name(),
+            "moviezen"
+        );
+    }
+
+    #[test]
+    fn test_detect_linux_armv7_hard_float() {
+        assert!(matches!(
+            TargetPlatform::detect("linux", "armv7l", false),
+            Some(TargetPlatform::LinuxArmv7)
+        ));
+        assert!(matches!(
+            TargetPlatform::detect("linux", "armv7", false),
+            Some(TargetPlatform::LinuxArmv7)
+        ));
+    }
+
+    #[test]
+    fn test_detect_android_armv7_and_arm64() {
+        assert!(matches!(
+            TargetPlatform::detect("android", "armv7l", false),
+            Some(TargetPlatform::AndroidArmv7)
+        ));
+        assert!(matches!(
+            TargetPlatform::detect("android", "armeabi-v7a", false),
+            Some(TargetPlatform::AndroidArmv7)
+        ));
+        assert!(matches!(
+            TargetPlatform::detect("android", "aarch64", false),
+            Some(TargetPlatform::AndroidArm64)
+        ));
     }
 
     #[test]
