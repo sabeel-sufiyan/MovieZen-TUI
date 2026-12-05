@@ -38,7 +38,9 @@ jobs:
         run: bash .github/scripts/verify-arm-binary.sh --linux target/armv7-unknown-linux-gnueabihf/release/moviezen
 
       - name: Install QEMU user emulation for ARMv7 smoke test
-        run: sudo apt-get update && sudo apt-get install -y qemu-user-static
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user || sudo apt-get install -y qemu-user-static
 
       - name: Smoke-test ARMv7 Linux binary via QEMU
         run: |
@@ -53,8 +55,10 @@ jobs:
             echo "::error::could not locate the armhf sysroot (loader /lib/ld-linux-armhf.so.3)"
             exit 1
           fi
-          qemu-arm -L "$SYSROOT" target/armv7-unknown-linux-gnueabihf/release/moviezen --version
-          qemu-arm -L "$SYSROOT" target/armv7-unknown-linux-gnueabihf/release/moviezen --help
+          QEMU="qemu-arm"
+          command -v "$QEMU" >/dev/null 2>&1 || QEMU="qemu-arm-static"
+          "$QEMU" -L "$SYSROOT" target/armv7-unknown-linux-gnueabihf/release/moviezen --version
+          "$QEMU" -L "$SYSROOT" target/armv7-unknown-linux-gnueabihf/release/moviezen --help
 
       - name: Archive Linux ARMv7
         run: |
