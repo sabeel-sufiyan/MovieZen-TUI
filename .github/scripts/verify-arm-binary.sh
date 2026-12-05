@@ -44,7 +44,7 @@ while [ $# -gt 0 ]; do
                 echo "only one mode may be given" >&2
                 exit 1
             fi
-            mode="$1"
+            mode="${1#--}"
             shift
             ;;
         -h|--help)
